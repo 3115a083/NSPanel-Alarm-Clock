@@ -23,6 +23,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Install YAML test dependency
         run: python3 -m pip install --disable-pip-version-check --user PyYAML==6.0.2 Jinja2==3.1.6
       - name: Verify pinned HMI source download
@@ -50,20 +51,24 @@ jobs:
         with:
           python-version: '3.14'
       - name: Install pinned Home Assistant schema validator
-        run: python -m pip install --disable-pip-version-check homeassistant==2026.10.1
+        run: python -m pip install --disable-pip-version-check homeassistant==2026.12.2
       - name: Validate actual blueprint and generated automation schema
         run: python tools/validate_blueprint.py
 
-  firmware-build:
+  firmware-build-matrix:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        esphome-version: ['2026.11.3', '2026.12.0']
     steps:
       - name: Checkout without persisted credentials
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
       - name: Install reviewed ESPHome tool
-        run: python3 -m pip install --disable-pip-version-check --user esphome==2026.9.1
+        run: python3 -m pip install --disable-pip-version-check --user esphome==${{ matrix.esphome-version }}
       - name: Validate standalone schema before full builds
         run: python3 tools/validate_standalone.py --config-only
       - name: Validate and compile with generated dummy credentials
@@ -71,3 +76,16 @@ jobs:
       - name: Validate and compile independent EU profile
         run: python3 tools/validate_standalone.py
 
+
+  # Keep the protected branch's existing required check name. This gate
+  # must fail unless every matrix build completed successfully.
+  firmware-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    needs: firmware-build-matrix
+    if: ${{ always() }}
+    steps:
+      - name: Require all firmware builds to pass
+        env:
+          MATRIX_RESULT: ${{ needs.firmware-build-matrix.result }}
+        run: test "$MATRIX_RESULT" = success
