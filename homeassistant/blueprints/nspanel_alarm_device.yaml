@@ -597,13 +597,15 @@ triggers:
     event_data: {domain: esphome}
   - trigger: state
     id: tone_preview
+    to: null
     entity_id: !input preview_request_helpers
   - trigger: template
     id: panel_available
     value_template: >-
       {% set ns=namespace(ready=false) %}
+      {% set esphome_entities = integration_entities('esphome') %}
       {% for entity in device_entities(panel_device) %}
-        {% if entity in integration_entities('esphome') and states(entity).startswith('NSPALARM1|') %}{% set ns.ready=true %}{% endif %}
+        {% if entity in esphome_entities and states(entity).startswith('NSPALARM1|') %}{% set ns.ready=true %}{% endif %}
       {% endfor %}
       {{ ns.ready }}
   - trigger: state
@@ -653,9 +655,10 @@ conditions:
     value_template: >-
       {% set ns=namespace(match=false) %}
       {% if trigger is defined and trigger.id | default('') == 'panel_service' %}
+        {% set esphome_entities = integration_entities('esphome') %}
         {% for entity in device_entities(panel_device) %}
           {% set parts=states(entity).split('|') %}
-          {% if entity in integration_entities('esphome') and parts | length == 5 and parts[0]=='NSPALARM1' %}
+          {% if entity in esphome_entities and parts | length == 5 and parts[0]=='NSPALARM1' %}
             {% set prefix=parts[1] | replace('-','_') %}
             {% if trigger.event.data.service | default('') in [prefix ~ '_alarm_page_settings',prefix ~ '_alarm_update_cards'] %}{% set ns.match=true %}{% endif %}
           {% endif %}
@@ -666,8 +669,9 @@ actions:
   - variables:
       snapshots: >-
         {% set ns = namespace(items=[]) %}
+        {% set esphome_entities = integration_entities('esphome') %}
         {% for entity in device_entities(panel_device) %}
-          {% if entity in integration_entities('esphome') and
+          {% if entity in esphome_entities and
                 states(entity).startswith('NSPALARM1|') %}
             {% set ns.items = ns.items + [entity] %}
           {% endif %}
@@ -776,8 +780,9 @@ actions:
   - variables:
       ui_states: >-
         {% set ns = namespace(items=[]) %}
+        {% set esphome_entities = integration_entities('esphome') %}
         {% for entity in device_entities(panel_device) %}
-          {% if entity in integration_entities('esphome') and states(entity).startswith('NSPUI1|') %}
+          {% if entity in esphome_entities and states(entity).startswith('NSPUI1|') %}
             {% set ns.items = ns.items + [states(entity).split('|')] %}
           {% endif %}
         {% endfor %}
