@@ -107,8 +107,9 @@ actions:
   - variables:
       snapshots: >-
         {% set ns = namespace(items=[]) %}
+        {% set esphome_entities = integration_entities('esphome') %}
         {% for entity in device_entities(panel_device) %}
-          {% if entity in integration_entities('esphome') and
+          {% if entity in esphome_entities and
                 states(entity).startswith('NSPALARM1|') %}
             {% set ns.items = ns.items + [entity] %}
           {% endif %}
