@@ -43,7 +43,7 @@ jobs:
             hmi/FORMAT-REFERENCES.md
             docs/TFT-BUILD.md
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 3
       - name: Scan for accidental secrets
         run: python3 .github-secrets-scan.py
       - name: Select Python required by reviewed Home Assistant
